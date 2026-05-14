@@ -1,0 +1,1295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"/>
+<meta name="theme-color" content="#0f172a"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<title>OrdersPro</title>
+<link rel="manifest" href="manifest.json"/>
+<style>
+/* ── OrdersPro v1.0.0 — Multi-tenant SaaS ── */
+:root {
+  --bg:        #0f172a;
+  --bg2:       #1e293b;
+  --bg3:       #334155;
+  --surface:   #1e293b;
+  --border:    rgba(148,163,184,0.15);
+  --border2:   rgba(148,163,184,0.25);
+  --text:      #f1f5f9;
+  --text2:     #94a3b8;
+  --text3:     #64748b;
+  --accent:    #6366f1;
+  --accent2:   #818cf8;
+  --accentbg:  rgba(99,102,241,0.12);
+  --green:     #10b981;
+  --greenbg:   rgba(16,185,129,0.12);
+  --amber:     #f59e0b;
+  --amberbg:   rgba(245,158,11,0.12);
+  --red:       #ef4444;
+  --redbg:     rgba(239,68,68,0.12);
+  --blue:      #3b82f6;
+  --bluebg:    rgba(59,130,246,0.12);
+  --radius:    12px;
+  --radius-sm: 8px;
+  --radius-xs: 6px;
+  --shadow:    0 1px 3px rgba(0,0,0,0.4);
+  --shadow-lg: 0 8px 32px rgba(0,0,0,0.4);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;font-size:14px;line-height:1.5}
+button{cursor:pointer;border:none;outline:none;font-family:inherit;font-size:inherit}
+input,select,textarea{font-family:inherit;font-size:inherit;outline:none;border:none}
+a{color:inherit;text-decoration:none}
+
+/* ── LOADING ── */
+#loading{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;z-index:9999}
+.loader-logo{font-size:28px;font-weight:700;letter-spacing:-0.5px}
+.loader-logo span{color:var(--accent)}
+.loader-dot{width:6px;height:6px;background:var(--accent);border-radius:50%;animation:ldot 1.4s ease-in-out infinite}
+.loader-dot:nth-child(2){animation-delay:.2s}
+.loader-dot:nth-child(3){animation-delay:.4s}
+.loader-dots{display:flex;gap:6px}
+@keyframes ldot{0%,80%,100%{opacity:.2;transform:scale(.8)}40%{opacity:1;transform:scale(1)}}
+
+/* ── AUTH SCREEN ── */
+#auth-screen{display:none;min-height:100vh;align-items:center;justify-content:center;padding:16px;background:var(--bg)}
+.auth-card{width:100%;max-width:400px;background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:32px;box-shadow:var(--shadow-lg)}
+.auth-brand{text-align:center;margin-bottom:28px}
+.auth-brand-name{font-size:24px;font-weight:700;letter-spacing:-0.5px}
+.auth-brand-name span{color:var(--accent)}
+.auth-brand-sub{font-size:12px;color:var(--text3);margin-top:4px;letter-spacing:0.5px;text-transform:uppercase}
+.auth-tenant-badge{display:inline-flex;align-items:center;gap:6px;background:var(--accentbg);border:1px solid rgba(99,102,241,0.3);border-radius:20px;padding:4px 12px;margin-top:8px}
+.auth-tenant-badge img{width:18px;height:18px;border-radius:3px;object-fit:cover}
+.auth-tenant-badge span{font-size:12px;color:var(--accent2);font-weight:500}
+.auth-title{font-size:18px;font-weight:600;margin-bottom:6px}
+.auth-sub{font-size:13px;color:var(--text2);margin-bottom:24px}
+.field{margin-bottom:16px}
+.field label{display:block;font-size:12px;color:var(--text2);margin-bottom:6px;font-weight:500;text-transform:uppercase;letter-spacing:0.4px}
+.field input{width:100%;background:var(--bg3);border:1px solid var(--border2);border-radius:var(--radius-sm);padding:10px 14px;color:var(--text);transition:border-color .15s}
+.field input:focus{border-color:var(--accent)}
+.btn-primary{width:100%;background:var(--accent);color:#fff;border-radius:var(--radius-sm);padding:11px;font-weight:600;font-size:14px;transition:opacity .15s;margin-top:4px}
+.btn-primary:hover{opacity:.9}
+.btn-primary:disabled{opacity:.5;cursor:not-allowed}
+.auth-error{background:var(--redbg);border:1px solid rgba(239,68,68,0.3);border-radius:var(--radius-sm);padding:10px 14px;font-size:13px;color:var(--red);margin-bottom:16px;display:none}
+
+/* ── MAIN APP ── */
+#app{display:none;flex-direction:column;height:100vh;overflow:hidden}
+
+/* ── TOPBAR ── */
+.topbar{background:var(--bg2);border-bottom:1px solid var(--border);padding:0 16px;height:52px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;position:relative;z-index:10}
+.topbar-left{display:flex;align-items:center;gap:10px}
+.topbar-logo{font-size:15px;font-weight:700;letter-spacing:-0.3px}
+.topbar-logo span{color:var(--accent)}
+.topbar-divider{width:1px;height:16px;background:var(--border2)}
+.topbar-tenant{font-size:13px;color:var(--text2);font-weight:500;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.topbar-right{display:flex;align-items:center;gap:8px}
+.topbar-tag{font-size:11px;background:var(--accentbg);color:var(--accent2);border:1px solid rgba(99,102,241,0.25);border-radius:20px;padding:2px 9px;font-weight:500}
+.topbar-tag.superadmin{background:rgba(245,158,11,0.12);color:var(--amber);border-color:rgba(245,158,11,0.3)}
+.icon-btn{width:32px;height:32px;border-radius:var(--radius-xs);background:transparent;display:flex;align-items:center;justify-content:center;color:var(--text2);transition:background .15s}
+.icon-btn:hover{background:var(--bg3)}
+
+/* ── NAV TABS ── */
+.nav-tabs{background:var(--bg2);border-bottom:1px solid var(--border);display:flex;flex-shrink:0}
+.nav-tab{flex:1;padding:10px 4px;text-align:center;font-size:12px;color:var(--text3);font-weight:500;cursor:pointer;border-bottom:2px solid transparent;transition:all .15s;letter-spacing:0.2px}
+.nav-tab.active{color:var(--accent2);border-bottom-color:var(--accent)}
+
+/* ── VIEWS ── */
+.view{display:none;flex:1;overflow-y:auto;padding:12px;flex-direction:column;gap:10px}
+.view.active{display:flex}
+
+/* ── SUPER ADMIN PANEL ── */
+.sa-header{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:16px 20px;display:flex;align-items:center;justify-content:space-between}
+.sa-header-left h2{font-size:16px;font-weight:600}
+.sa-header-left p{font-size:12px;color:var(--text2);margin-top:2px}
+.sa-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.stat-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px}
+.stat-num{font-size:24px;font-weight:700}
+.stat-label{font-size:11px;color:var(--text3);margin-top:2px;text-transform:uppercase;letter-spacing:0.4px}
+.tenant-list-header{display:flex;align-items:center;justify-content:space-between;margin-top:4px}
+.tenant-list-header h3{font-size:13px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:0.5px}
+.tenant-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;display:flex;align-items:center;gap:12px;transition:border-color .15s}
+.tenant-card:hover{border-color:var(--border2)}
+.tenant-avatar{width:40px;height:40px;border-radius:var(--radius-sm);background:var(--accentbg);display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:700;color:var(--accent2);flex-shrink:0;overflow:hidden}
+.tenant-avatar img{width:100%;height:100%;object-fit:cover}
+.tenant-info{flex:1;min-width:0}
+.tenant-name{font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tenant-meta{font-size:12px;color:var(--text3);margin-top:2px}
+.tenant-actions{display:flex;gap:6px;flex-shrink:0}
+.badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:500}
+.badge-active{background:var(--greenbg);color:var(--green)}
+.badge-trial{background:var(--amberbg);color:var(--amber)}
+.badge-suspended{background:var(--redbg);color:var(--red)}
+.btn-sm{padding:5px 12px;border-radius:var(--radius-xs);font-size:12px;font-weight:500;transition:opacity .15s}
+.btn-sm:hover{opacity:.85}
+.btn-outline{background:transparent;border:1px solid var(--border2);color:var(--text2)}
+.btn-danger-sm{background:var(--redbg);color:var(--red);border:1px solid rgba(239,68,68,0.2)}
+.btn-success-sm{background:var(--greenbg);color:var(--green);border:1px solid rgba(16,185,129,0.2)}
+.btn-accent-sm{background:var(--accentbg);color:var(--accent2);border:1px solid rgba(99,102,241,0.25)}
+
+/* ── ORDERS VIEW ── */
+.orders-toolbar{display:flex;gap:8px;align-items:center}
+.search-input{flex:1;background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:8px 12px;color:var(--text)}
+.search-input::placeholder{color:var(--text3)}
+.filter-row{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.filter-row::-webkit-scrollbar{display:none}
+.filter-pill{flex-shrink:0;padding:5px 12px;border-radius:20px;font-size:12px;cursor:pointer;border:1px solid var(--border);background:var(--bg2);color:var(--text2);transition:all .15s;white-space:nowrap}
+.filter-pill.active{background:var(--accentbg);border-color:rgba(99,102,241,0.4);color:var(--accent2)}
+.overdue-banner{background:rgba(239,68,68,0.08);border:1px solid rgba(239,68,68,0.2);border-radius:var(--radius-sm);padding:8px 12px;font-size:12px;color:var(--red);display:flex;align-items:center;gap:6px}
+
+/* ── ORDER CARD ── */
+.section-label{font-size:11px;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:0.5px;padding:4px 2px}
+.order-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;transition:border-color .15s}
+.order-card:hover{border-color:var(--border2)}
+.order-card.urgent{border-left:3px solid var(--red)}
+.order-card.warning{border-left:3px solid var(--amber)}
+.card-header{padding:12px 14px;cursor:pointer;display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.card-title-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.card-name{font-weight:600;font-size:14px}
+.card-status{display:inline-flex;align-items:center;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:500}
+.status-taken{background:var(--bluebg);color:var(--blue)}
+.status-progress{background:var(--amberbg);color:var(--amber)}
+.status-finishing{background:rgba(168,85,247,0.12);color:#a855f7}
+.status-ready{background:var(--greenbg);color:var(--green)}
+.status-delivered{background:rgba(100,116,139,0.12);color:var(--text3)}
+.card-date{font-size:11px;color:var(--text3);margin-top:4px}
+.card-chips{display:flex;gap:5px;flex-wrap:wrap;margin-top:8px}
+.chip{display:inline-flex;align-items:center;padding:2px 8px;border-radius:20px;font-size:11px;border:1px solid var(--border)}
+.chip-amount{background:var(--bg3);color:var(--text2)}
+.chip-balance{background:var(--redbg);color:var(--red);border-color:rgba(239,68,68,0.2)}
+.chip-paid{background:var(--greenbg);color:var(--green);border-color:rgba(16,185,129,0.2)}
+.chip-hold{background:var(--amberbg);color:var(--amber);border-color:rgba(245,158,11,0.2)}
+.card-actions{display:flex;gap:6px;margin-top:2px;flex-shrink:0}
+.card-body{padding:0 14px 12px}
+.card-desc{font-size:13px;color:var(--text2);margin-bottom:8px}
+.card-items{background:var(--bg3);border-radius:var(--radius-sm);overflow:hidden;margin-bottom:8px}
+.card-items-hdr{font-size:11px;color:var(--text3);padding:7px 10px;border-bottom:1px solid var(--border);font-weight:500;text-transform:uppercase;letter-spacing:0.4px}
+.card-item-row{padding:7px 10px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:8px}
+.card-item-row:last-child{border-bottom:none}
+.card-item-name{font-size:13px;font-weight:500}
+.card-item-meta{font-size:12px;color:var(--text3)}
+.card-notes{font-size:12px;color:var(--text2);background:var(--bg3);border-radius:var(--radius-sm);padding:8px 10px;margin-bottom:8px;border:1px solid var(--border)}
+.card-actions-row{display:flex;gap:6px;flex-wrap:wrap}
+.action-btn{display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border-radius:var(--radius-xs);font-size:12px;font-weight:500;transition:opacity .15s}
+.action-btn:hover{opacity:.8}
+.btn-call{background:var(--greenbg);color:var(--green);border:1px solid rgba(16,185,129,0.2)}
+.btn-wa{background:rgba(37,211,102,0.1);color:#25d366;border:1px solid rgba(37,211,102,0.2)}
+.btn-status{background:var(--accentbg);color:var(--accent2);border:1px solid rgba(99,102,241,0.25)}
+.btn-edit{background:var(--bg3);color:var(--text2);border:1px solid var(--border)}
+.btn-delete{background:var(--redbg);color:var(--red);border:1px solid rgba(239,68,68,0.2)}
+
+/* ── ACTIVITY LOG ── */
+.activity-section{margin-top:8px}
+.activity-hdr{font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:0.4px;font-weight:500;margin-bottom:8px}
+.activity-entry{display:flex;gap:8px;margin-bottom:8px}
+.activity-dot{width:6px;height:6px;border-radius:50%;background:var(--border2);flex-shrink:0;margin-top:5px}
+.activity-content{flex:1}
+.activity-text{font-size:13px;color:var(--text2)}
+.activity-time{font-size:11px;color:var(--text3);margin-top:2px}
+.activity-input-row{display:flex;gap:6px;margin-top:8px}
+.activity-input{flex:1;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-sm);padding:7px 10px;color:var(--text)}
+.activity-input::placeholder{color:var(--text3)}
+.btn-add-activity{background:var(--accentbg);color:var(--accent2);border:1px solid rgba(99,102,241,0.25);border-radius:var(--radius-sm);padding:7px 12px;font-size:12px;font-weight:500}
+
+/* ── FAB ── */
+.fab{position:fixed;bottom:20px;right:20px;width:52px;height:52px;border-radius:50%;background:var(--accent);color:#fff;font-size:24px;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 16px rgba(99,102,241,0.4);transition:transform .2s,box-shadow .2s;z-index:100}
+.fab:hover{transform:scale(1.05);box-shadow:0 6px 20px rgba(99,102,241,0.5)}
+.fab:active{transform:scale(.96)}
+
+/* ── MODAL ── */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:200;display:none;align-items:flex-end;justify-content:center;padding:0}
+.modal-overlay.open{display:flex}
+.modal{background:var(--bg2);border-radius:var(--radius) var(--radius) 0 0;width:100%;max-width:560px;max-height:92vh;display:flex;flex-direction:column;animation:slideUp .25s ease}
+@keyframes slideUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.modal-header{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.modal-title{font-size:16px;font-weight:600}
+.modal-close{width:28px;height:28px;border-radius:var(--radius-xs);background:var(--bg3);color:var(--text2);display:flex;align-items:center;justify-content:center;font-size:18px;line-height:1}
+.modal-body{padding:16px 20px;overflow-y:auto;flex:1}
+.modal-footer{padding:14px 20px;border-top:1px solid var(--border);display:flex;gap:8px;flex-shrink:0}
+.modal-footer .btn-primary{flex:1;margin-top:0}
+.modal-footer .btn-cancel{flex:1;background:var(--bg3);color:var(--text2);border-radius:var(--radius-sm);padding:11px;font-weight:500;font-size:14px}
+
+/* FORM */
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.field select{width:100%;background:var(--bg3);border:1px solid var(--border2);border-radius:var(--radius-sm);padding:10px 14px;color:var(--text);-webkit-appearance:none}
+.field textarea{width:100%;background:var(--bg3);border:1px solid var(--border2);border-radius:var(--radius-sm);padding:10px 14px;color:var(--text);resize:vertical;min-height:72px}
+.field textarea:focus{border-color:var(--accent)}
+.section-divider{font-size:12px;color:var(--text3);font-weight:500;padding:8px 0 4px;border-bottom:1px solid var(--border);margin-bottom:12px;text-transform:uppercase;letter-spacing:0.4px}
+.items-list{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
+.item-row{background:var(--bg3);border-radius:var(--radius-sm);padding:10px;position:relative}
+.item-row-grid{display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px}
+.item-dims{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:8px}
+.item-remove{position:absolute;top:6px;right:8px;font-size:18px;color:var(--text3);background:none;padding:0;line-height:1}
+.btn-add-item{background:var(--bg3);border:1px dashed var(--border2);color:var(--text2);border-radius:var(--radius-sm);padding:8px;width:100%;font-size:13px;transition:border-color .15s}
+.btn-add-item:hover{border-color:var(--accent);color:var(--accent2)}
+
+/* ── STATUS MODAL ── */
+.status-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.status-option{background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px;cursor:pointer;transition:all .15s;text-align:center}
+.status-option:hover{border-color:var(--border2)}
+.status-option.selected{border-color:var(--accent);background:var(--accentbg)}
+.status-option-label{font-size:13px;font-weight:500}
+.status-option-desc{font-size:11px;color:var(--text3);margin-top:3px}
+
+/* ── TENANT CREATE MODAL ── */
+.tenant-plan-options{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:4px}
+.plan-card{background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px;cursor:pointer;transition:all .15s}
+.plan-card:hover,.plan-card.selected{border-color:var(--accent);background:var(--accentbg)}
+.plan-card-name{font-weight:600;font-size:13px}
+.plan-card-desc{font-size:11px;color:var(--text3);margin-top:3px}
+
+/* ── SETTINGS VIEW ── */
+.settings-section{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}
+.settings-section-hdr{padding:12px 16px;border-bottom:1px solid var(--border);font-size:12px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px}
+.settings-row{padding:14px 16px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border)}
+.settings-row:last-child{border-bottom:none}
+.settings-row-label{font-size:14px;font-weight:500}
+.settings-row-sub{font-size:12px;color:var(--text3);margin-top:2px}
+.settings-row-value{font-size:13px;color:var(--text2)}
+.btn-logout{width:100%;background:var(--redbg);color:var(--red);border:1px solid rgba(239,68,68,0.2);border-radius:var(--radius-sm);padding:12px;font-weight:600;font-size:14px;margin-top:4px}
+
+/* ── EMPTY STATE ── */
+.empty-state{text-align:center;padding:48px 20px;color:var(--text3)}
+.empty-icon{font-size:40px;margin-bottom:12px;opacity:.4}
+.empty-title{font-size:15px;font-weight:500;color:var(--text2);margin-bottom:6px}
+.empty-sub{font-size:13px}
+
+/* ── TOAST ── */
+#toast{position:fixed;bottom:80px;left:50%;transform:translateX(-50%) translateY(20px);background:#1e293b;border:1px solid var(--border2);border-radius:var(--radius-sm);padding:10px 18px;font-size:13px;color:var(--text);box-shadow:var(--shadow-lg);z-index:500;opacity:0;transition:all .25s;pointer-events:none;white-space:nowrap}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* ── CONFIRM MODAL ── */
+#confirm-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:300;display:none;align-items:center;justify-content:center;padding:20px}
+#confirm-overlay.open{display:flex}
+.confirm-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:24px;max-width:340px;width:100%}
+.confirm-title{font-size:16px;font-weight:600;margin-bottom:8px}
+.confirm-msg{font-size:14px;color:var(--text2);margin-bottom:20px}
+.confirm-btns{display:flex;gap:8px}
+.confirm-btns button{flex:1;padding:10px;border-radius:var(--radius-sm);font-weight:500;font-size:14px}
+
+/* ── MISC ── */
+.spinner{width:18px;height:18px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;display:inline-block}
+@keyframes spin{to{transform:rotate(360deg)}}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+
+<!-- LOADING -->
+<div id="loading">
+  <div class="loader-logo">Orders<span>Pro</span></div>
+  <div class="loader-dots">
+    <div class="loader-dot"></div>
+    <div class="loader-dot"></div>
+    <div class="loader-dot"></div>
+  </div>
+</div>
+
+<!-- AUTH SCREEN -->
+<div id="auth-screen">
+  <div class="auth-card">
+    <div class="auth-brand">
+      <div class="auth-brand-name">Orders<span>Pro</span></div>
+      <div class="auth-brand-sub">by AppCentrik</div>
+      <div id="auth-tenant-badge" class="auth-tenant-badge hidden">
+        <span id="auth-tenant-name">Loading...</span>
+      </div>
+    </div>
+    <h2 class="auth-title">Welcome back</h2>
+    <p class="auth-sub">Sign in to your account</p>
+    <div id="auth-error" class="auth-error"></div>
+    <div class="field">
+      <label>Email</label>
+      <input type="email" id="auth-email" placeholder="you@example.com" autocomplete="email"/>
+    </div>
+    <div class="field">
+      <label>Password</label>
+      <input type="password" id="auth-password" placeholder="••••••••" autocomplete="current-password"/>
+    </div>
+    <button class="btn-primary" id="auth-btn" onclick="doLogin()">Sign In</button>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="app">
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div class="topbar-left">
+      <div class="topbar-logo">Orders<span>Pro</span></div>
+      <div class="topbar-divider"></div>
+      <div class="topbar-tenant" id="topbar-tenant">—</div>
+    </div>
+    <div class="topbar-right">
+      <div class="topbar-tag" id="role-tag">staff</div>
+      <button class="icon-btn" onclick="showView('settings-view')" title="Settings">⚙</button>
+    </div>
+  </div>
+
+  <!-- NAV TABS (hidden for superadmin) -->
+  <div class="nav-tabs" id="nav-tabs">
+    <div class="nav-tab active" onclick="switchTab('orders')" id="tab-orders">Orders</div>
+    <div class="nav-tab" onclick="switchTab('settings')" id="tab-settings">Settings</div>
+  </div>
+
+  <!-- SUPERADMIN NAV -->
+  <div class="nav-tabs hidden" id="nav-tabs-sa">
+    <div class="nav-tab active" onclick="switchTab('tenants')" id="tab-tenants">Tenants</div>
+    <div class="nav-tab" onclick="switchTab('sa-settings')" id="tab-sa-settings">Account</div>
+  </div>
+
+  <!-- ORDERS VIEW -->
+  <div class="view active" id="orders-view">
+    <div class="orders-toolbar">
+      <input class="search-input" type="text" id="search-input" placeholder="Search orders…" oninput="renderOrders()"/>
+      <button class="icon-btn" style="background:var(--bg2);border:1px solid var(--border);width:36px;height:36px;" onclick="toggleGrouped()" title="Toggle view">⊞</button>
+    </div>
+    <div class="filter-row" id="filter-row">
+      <div class="filter-pill active" onclick="setFilter('active')" id="pill-active">Active</div>
+      <div class="filter-pill" onclick="setFilter('all')" id="pill-all">All</div>
+      <div class="filter-pill" onclick="setFilter('order_taken')" id="pill-order_taken">Order Taken</div>
+      <div class="filter-pill" onclick="setFilter('in_progress')" id="pill-in_progress">In Progress</div>
+      <div class="filter-pill" onclick="setFilter('finishing')" id="pill-finishing">Finishing</div>
+      <div class="filter-pill" onclick="setFilter('ready')" id="pill-ready">Ready</div>
+      <div class="filter-pill" onclick="setFilter('delivered')" id="pill-delivered">Delivered</div>
+      <div class="filter-pill" onclick="setFilter('on_hold')" id="pill-on_hold">On Hold</div>
+    </div>
+    <div id="overdue-banner" class="overdue-banner hidden">
+      ⚠ <span id="overdue-text"></span> overdue
+    </div>
+    <div id="orders-list"></div>
+    <div style="height:70px"></div>
+  </div>
+
+  <!-- TENANTS VIEW (superadmin) -->
+  <div class="view" id="tenants-view">
+    <div class="sa-header">
+      <div class="sa-header-left">
+        <h2>Tenant Management</h2>
+        <p>Manage all OrdersPro clients</p>
+      </div>
+      <button class="btn-sm btn-accent-sm" onclick="openCreateTenant()">+ New Tenant</button>
+    </div>
+    <div class="sa-stats" id="sa-stats">
+      <div class="stat-card"><div class="stat-num" id="stat-total">—</div><div class="stat-label">Total Tenants</div></div>
+      <div class="stat-card"><div class="stat-num" id="stat-active" style="color:var(--green)">—</div><div class="stat-label">Active</div></div>
+      <div class="stat-card"><div class="stat-num" id="stat-trial" style="color:var(--amber)">—</div><div class="stat-label">Trial</div></div>
+    </div>
+    <div class="tenant-list-header">
+      <h3>All Tenants</h3>
+    </div>
+    <div id="tenant-list"></div>
+    <div style="height:70px"></div>
+  </div>
+
+  <!-- SETTINGS VIEW (tenant) -->
+  <div class="view" id="settings-view">
+    <div class="settings-section">
+      <div class="settings-section-hdr">Business</div>
+      <div class="settings-row">
+        <div><div class="settings-row-label">Business Name</div></div>
+        <div class="settings-row-value" id="s-business-name">—</div>
+      </div>
+      <div class="settings-row">
+        <div><div class="settings-row-label">Plan</div></div>
+        <div id="s-plan">—</div>
+      </div>
+      <div class="settings-row">
+        <div><div class="settings-row-label">Tenant ID</div></div>
+        <div class="settings-row-value" id="s-tenant-id" style="font-size:11px;font-family:monospace;color:var(--text3)">—</div>
+      </div>
+    </div>
+    <div class="settings-section">
+      <div class="settings-section-hdr">Account</div>
+      <div class="settings-row">
+        <div><div class="settings-row-label">Email</div></div>
+        <div class="settings-row-value" id="s-email">—</div>
+      </div>
+      <div class="settings-row">
+        <div><div class="settings-row-label">Role</div></div>
+        <div class="settings-row-value" id="s-role">—</div>
+      </div>
+    </div>
+    <div class="settings-section">
+      <div class="settings-section-hdr">App</div>
+      <div class="settings-row">
+        <div><div class="settings-row-label">Version</div></div>
+        <div class="settings-row-value">v1.0.0</div>
+      </div>
+      <div class="settings-row">
+        <div><div class="settings-row-label">Powered by</div></div>
+        <div class="settings-row-value">AppCentrik</div>
+      </div>
+    </div>
+    <button class="btn-logout" onclick="doLogout()">Sign Out</button>
+    <div style="height:20px"></div>
+  </div>
+
+  <!-- SA SETTINGS VIEW -->
+  <div class="view" id="sa-settings-view">
+    <div class="settings-section">
+      <div class="settings-section-hdr">Super Admin Account</div>
+      <div class="settings-row">
+        <div><div class="settings-row-label">Email</div></div>
+        <div class="settings-row-value" id="sa-s-email">—</div>
+      </div>
+      <div class="settings-row">
+        <div><div class="settings-row-label">Role</div></div>
+        <div class="settings-row-value" style="color:var(--amber)">Super Admin</div>
+      </div>
+    </div>
+    <div class="settings-section">
+      <div class="settings-section-hdr">App</div>
+      <div class="settings-row">
+        <div><div class="settings-row-label">Version</div></div>
+        <div class="settings-row-value">v1.0.0</div>
+      </div>
+    </div>
+    <button class="btn-logout" onclick="doLogout()">Sign Out</button>
+  </div>
+
+  <!-- FAB (admin only) -->
+  <button class="fab hidden" id="fab" onclick="openNewOrder()">+</button>
+</div>
+
+<!-- ORDER MODAL -->
+<div class="modal-overlay" id="order-modal-overlay">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="order-modal-title">New Order</div>
+      <button class="modal-close" onclick="closeOrderModal()">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="field">
+          <label>Customer Name *</label>
+          <input type="text" id="f-customer" placeholder="e.g. Ramesh Patil"/>
+        </div>
+        <div class="field">
+          <label>Phone</label>
+          <input type="tel" id="f-phone" placeholder="9876543210"/>
+        </div>
+      </div>
+      <div class="field">
+        <label>Order Description</label>
+        <input type="text" id="f-item" placeholder="e.g. 3 Seater Sofa, Bedroom Set"/>
+      </div>
+      <div class="form-row">
+        <div class="field">
+          <label>Status</label>
+          <select id="f-status">
+            <option value="order_taken">Order Taken</option>
+            <option value="in_progress">In Progress</option>
+            <option value="finishing">Finishing</option>
+            <option value="ready">Ready</option>
+            <option value="delivered">Delivered</option>
+            <option value="on_hold">On Hold</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Delivery Date</label>
+          <input type="date" id="f-delivery"/>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="field">
+          <label>Total Amount (₹)</label>
+          <input type="number" id="f-amount" placeholder="0"/>
+        </div>
+        <div class="field">
+          <label>Advance Paid (₹)</label>
+          <input type="number" id="f-advance" placeholder="0"/>
+        </div>
+      </div>
+      <div class="section-divider">Items</div>
+      <div class="items-list" id="items-list"></div>
+      <button class="btn-add-item" onclick="addItemRow()">+ Add Item</button>
+      <div class="section-divider" style="margin-top:16px">Notes / Specs</div>
+      <div class="field">
+        <textarea id="f-notes" placeholder="Material, colour, special instructions…"></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closeOrderModal()">Cancel</button>
+      <button class="btn-primary" id="order-save-btn" onclick="saveOrder()">Save Order</button>
+    </div>
+  </div>
+</div>
+
+<!-- STATUS MODAL -->
+<div class="modal-overlay" id="status-modal-overlay">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Update Status</div>
+      <button class="modal-close" onclick="closeStatusModal()">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="status-grid">
+        <div class="status-option" onclick="selectStatus('order_taken')">
+          <div class="card-status status-taken" style="justify-content:center;margin-bottom:6px">Order Taken</div>
+          <div class="status-option-desc">Just confirmed</div>
+        </div>
+        <div class="status-option" onclick="selectStatus('in_progress')">
+          <div class="card-status status-progress" style="justify-content:center;margin-bottom:6px">In Progress</div>
+          <div class="status-option-desc">Work has started</div>
+        </div>
+        <div class="status-option" onclick="selectStatus('finishing')">
+          <div class="card-status" style="background:rgba(168,85,247,0.12);color:#a855f7;display:flex;align-items:center;justify-content:center;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:500;margin-bottom:6px">Finishing</div>
+          <div class="status-option-desc">Polish & final touches</div>
+        </div>
+        <div class="status-option" onclick="selectStatus('ready')">
+          <div class="card-status status-ready" style="justify-content:center;margin-bottom:6px">Ready</div>
+          <div class="status-option-desc">Ready for delivery</div>
+        </div>
+        <div class="status-option" onclick="selectStatus('delivered')">
+          <div class="card-status status-delivered" style="justify-content:center;margin-bottom:6px">Delivered</div>
+          <div class="status-option-desc">Order complete</div>
+        </div>
+        <div class="status-option" onclick="selectStatus('on_hold')">
+          <div class="chip chip-hold" style="display:flex;justify-content:center;margin-bottom:6px">⏸ On Hold</div>
+          <div class="status-option-desc">Paused</div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closeStatusModal()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- CREATE TENANT MODAL -->
+<div class="modal-overlay" id="tenant-modal-overlay">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="tenant-modal-title">New Tenant</div>
+      <button class="modal-close" onclick="closeTenantModal()">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="field">
+        <label>Business Name *</label>
+        <input type="text" id="t-name" placeholder="e.g. Gupta Furniture Works"/>
+      </div>
+      <div class="form-row">
+        <div class="field">
+          <label>Owner Name *</label>
+          <input type="text" id="t-owner-name" placeholder="Suresh Gupta"/>
+        </div>
+        <div class="field">
+          <label>Owner Email *</label>
+          <input type="email" id="t-email" placeholder="suresh@gmail.com"/>
+        </div>
+      </div>
+      <div class="field">
+        <label>Temporary Password *</label>
+        <input type="text" id="t-password" placeholder="Give them a temp password"/>
+      </div>
+      <div class="field">
+        <label>Plan</label>
+        <div class="tenant-plan-options">
+          <div class="plan-card selected" id="plan-trial" onclick="selectPlan('trial')">
+            <div class="plan-card-name">Trial</div>
+            <div class="plan-card-desc">30-day free access</div>
+          </div>
+          <div class="plan-card" id="plan-active" onclick="selectPlan('active')">
+            <div class="plan-card-name">Active</div>
+            <div class="plan-card-desc">Paid subscriber</div>
+          </div>
+        </div>
+      </div>
+      <div id="tenant-create-error" class="auth-error" style="margin-top:8px"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closeTenantModal()">Cancel</button>
+      <button class="btn-primary" id="tenant-save-btn" onclick="createTenant()">Create Tenant</button>
+    </div>
+  </div>
+</div>
+
+<!-- CONFIRM -->
+<div id="confirm-overlay">
+  <div class="confirm-card">
+    <div class="confirm-title" id="confirm-title">Are you sure?</div>
+    <div class="confirm-msg" id="confirm-msg">This action cannot be undone.</div>
+    <div class="confirm-btns">
+      <button class="btn-cancel" style="background:var(--bg3);color:var(--text2)" onclick="closeConfirm()">Cancel</button>
+      <button id="confirm-ok-btn" style="background:var(--red);color:#fff">Delete</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged }
+  from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+import {
+  getFirestore, collection, doc, addDoc, setDoc, getDoc, getDocs,
+  updateDoc, deleteDoc, onSnapshot, query, orderBy, serverTimestamp, arrayUnion
+} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+/* ── CONFIG ── */
+const firebaseConfig = {
+  apiKey: "AIzaSyBDRHXwnvZwm1IUCnVD1FGYvFePYmGuGnI",
+  authDomain: "orderspro-appcentrik.firebaseapp.com",
+  projectId: "orderspro-appcentrik",
+  storageBucket: "orderspro-appcentrik.firebasestorage.app",
+  messagingSenderId: "620943406077",
+  appId: "1:620943406077:web:b70b011fb29a0352399f94"
+};
+const SUPER_ADMIN_UID = "0NRIG26gsXNZJtLETMzblLHm6xD2"; // replaced after first deploy
+
+const fbApp  = initializeApp(firebaseConfig);
+const auth   = getAuth(fbApp);
+const db     = getFirestore(fbApp);
+
+/* ── STATE ── */
+let _user = null, _userDoc = null, _tenantDoc = null;
+let _role = null, _tenantId = null;
+let _orders = [], _tenants = [];
+let _ordersUnsub = null, _tenantsUnsub = null;
+let _filter = 'active', _grouped = true;
+let _editingOrderId = null, _statusTargetId = null;
+let _selectedPlan = 'trial';
+
+/* ── EXPOSE GLOBALS ── */
+window.doLogin        = doLogin;
+window.doLogout       = doLogout;
+window.openNewOrder   = openNewOrder;
+window.closeOrderModal= closeOrderModal;
+window.saveOrder      = saveOrder;
+window.addItemRow     = addItemRow;
+window.removeItemRow  = removeItemRow;
+window.renderOrders   = renderOrders;
+window.setFilter      = setFilter;
+window.toggleGrouped  = toggleGrouped;
+window.switchTab      = switchTab;
+window.showView       = showView;
+window.openCreateTenant = openCreateTenant;
+window.closeTenantModal = closeTenantModal;
+window.createTenant   = createTenant;
+window.selectPlan     = selectPlan;
+window.closeStatusModal = closeStatusModal;
+window.selectStatus   = selectStatus;
+window.closeConfirm   = closeConfirm;
+window.toggleCard     = toggleCard;
+window.editOrder      = editOrder;
+window.deleteOrder    = deleteOrder;
+window.openStatusModal= openStatusModal;
+window.addActivity    = addActivity;
+window.suspendTenant  = suspendTenant;
+window.activateTenant = activateTenant;
+
+/* ── AUTH FLOW ── */
+onAuthStateChanged(auth, async user => {
+  if (!user) { showAuth(); return; }
+  _user = user;
+  try {
+    const uSnap = await getDoc(doc(db, 'users', user.uid));
+    if (!uSnap.exists()) { showAuth(); toast('Account not found. Contact admin.'); await signOut(auth); return; }
+    _userDoc = uSnap.data();
+    _role = _userDoc.role;
+    _tenantId = _userDoc.tenantId || null;
+    if (_role === 'superadmin') {
+      await loadSuperAdmin();
+    } else {
+      const tSnap = await getDoc(doc(db, 'tenants', _tenantId));
+      _tenantDoc = tSnap.exists() ? tSnap.data() : null;
+      await loadTenantApp();
+    }
+  } catch(e) { console.error(e); showAuth(); toast('Error loading account.'); }
+});
+
+async function doLogin() {
+  const email = document.getElementById('auth-email').value.trim();
+  const pw    = document.getElementById('auth-password').value;
+  const errEl = document.getElementById('auth-error');
+  const btn   = document.getElementById('auth-btn');
+  errEl.style.display = 'none';
+  if (!email || !pw) { errEl.textContent = 'Enter email and password.'; errEl.style.display = 'block'; return; }
+  btn.disabled = true; btn.innerHTML = '<span class="spinner"></span>';
+  try {
+    await signInWithEmailAndPassword(auth, email, pw);
+  } catch(e) {
+    errEl.textContent = e.code === 'auth/invalid-credential' ? 'Incorrect email or password.' : e.message;
+    errEl.style.display = 'block';
+    btn.disabled = false; btn.textContent = 'Sign In';
+  }
+}
+
+async function doLogout() {
+  if (_ordersUnsub) _ordersUnsub();
+  if (_tenantsUnsub) _tenantsUnsub();
+  await signOut(auth);
+}
+
+/* ── SUPER ADMIN ── */
+async function loadSuperAdmin() {
+  document.getElementById('sa-s-email').textContent = _user.email;
+  document.getElementById('topbar-tenant').textContent = 'Super Admin';
+  document.getElementById('role-tag').textContent = 'Super Admin';
+  document.getElementById('role-tag').classList.add('superadmin');
+  document.getElementById('nav-tabs').classList.add('hidden');
+  document.getElementById('nav-tabs-sa').classList.remove('hidden');
+  document.getElementById('fab').classList.add('hidden');
+
+  hideLoading();
+  showApp();
+  document.getElementById('tenants-view').classList.add('active');
+  subscribeToTenants();
+}
+
+function subscribeToTenants() {
+  const q = query(collection(db, 'tenants'), orderBy('createdAt','desc'));
+  _tenantsUnsub = onSnapshot(q, snap => {
+    _tenants = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    renderTenants();
+  });
+}
+
+function renderTenants() {
+  const total  = _tenants.length;
+  const active = _tenants.filter(t => t.plan === 'active').length;
+  const trial  = _tenants.filter(t => t.plan === 'trial').length;
+  document.getElementById('stat-total').textContent  = total;
+  document.getElementById('stat-active').textContent = active;
+  document.getElementById('stat-trial').textContent  = trial;
+
+  const el = document.getElementById('tenant-list');
+  if (!_tenants.length) {
+    el.innerHTML = `<div class="empty-state"><div class="empty-icon">🏢</div><div class="empty-title">No tenants yet</div><div class="empty-sub">Create your first client with the button above.</div></div>`;
+    return;
+  }
+  el.innerHTML = _tenants.map(t => {
+    const initials = (t.name || 'T').substring(0,2).toUpperCase();
+    const planBadge = t.plan === 'active'
+      ? `<span class="badge badge-active">Active</span>`
+      : t.plan === 'trial'
+      ? `<span class="badge badge-trial">Trial</span>`
+      : `<span class="badge badge-suspended">Suspended</span>`;
+    const createdDate = t.createdAt?.toDate ? fmtDate(t.createdAt.toDate()) : '—';
+    const suspendBtn = (t.plan !== 'suspended')
+      ? `<button class="btn-sm btn-danger-sm" onclick="suspendTenant('${t.id}')">Suspend</button>`
+      : `<button class="btn-sm btn-success-sm" onclick="activateTenant('${t.id}')">Reactivate</button>`;
+    return `<div class="tenant-card">
+      <div class="tenant-avatar">${t.logoUrl ? `<img src="${t.logoUrl}" onerror="this.style.display='none'">` : ''}${initials}</div>
+      <div class="tenant-info">
+        <div class="tenant-name">${esc(t.name)}</div>
+        <div class="tenant-meta">${esc(t.ownerEmail || '')} · ${createdDate} · ${planBadge}</div>
+      </div>
+      <div class="tenant-actions">${suspendBtn}</div>
+    </div>`;
+  }).join('');
+}
+
+function openCreateTenant() {
+  document.getElementById('t-name').value = '';
+  document.getElementById('t-owner-name').value = '';
+  document.getElementById('t-email').value = '';
+  document.getElementById('t-password').value = '';
+  selectPlan('trial');
+  document.getElementById('tenant-create-error').style.display = 'none';
+  document.getElementById('tenant-save-btn').disabled = false;
+  document.getElementById('tenant-save-btn').textContent = 'Create Tenant';
+  openModal('tenant-modal-overlay');
+}
+
+function closeTenantModal() { closeModal('tenant-modal-overlay'); }
+
+function selectPlan(p) {
+  _selectedPlan = p;
+  document.getElementById('plan-trial').classList.toggle('selected', p === 'trial');
+  document.getElementById('plan-active').classList.toggle('selected', p === 'active');
+}
+
+async function createTenant() {
+  const name   = document.getElementById('t-name').value.trim();
+  const oName  = document.getElementById('t-owner-name').value.trim();
+  const email  = document.getElementById('t-email').value.trim();
+  const pw     = document.getElementById('t-password').value;
+  const errEl  = document.getElementById('tenant-create-error');
+  const btn    = document.getElementById('tenant-save-btn');
+  errEl.style.display = 'none';
+  if (!name || !oName || !email || !pw) {
+    errEl.textContent = 'All fields are required.'; errEl.style.display = 'block'; return;
+  }
+  if (pw.length < 6) {
+    errEl.textContent = 'Password must be at least 6 characters.'; errEl.style.display = 'block'; return;
+  }
+  btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Creating…';
+
+  try {
+    // We use a Cloud Function approach via REST to create user without logging out
+    // For now: create tenant doc first, then use Admin SDK approach
+    // Since we can't use Admin SDK in browser, we create with a secondary auth approach
+    // Best practice: create tenant doc, then the owner signs up themselves
+    // For now we create the Firestore records and give super admin the credentials to share
+
+    const tenantRef = doc(collection(db, 'tenants'));
+    const tenantId  = tenantRef.id;
+
+    await setDoc(tenantRef, {
+      name, ownerEmail: email, ownerName: oName,
+      plan: _selectedPlan,
+      status: 'active',
+      createdAt: serverTimestamp(),
+      createdBy: _user.uid
+    });
+
+    // Create a pending user record (owner will register with this email)
+    await setDoc(doc(db, 'pending_users', email.toLowerCase()), {
+      tenantId, role: 'admin', name: oName,
+      tempPassword: pw, createdAt: serverTimestamp()
+    });
+
+    toast(`Tenant "${name}" created! Share credentials: ${email} / ${pw}`);
+    closeTenantModal();
+    btn.disabled = false; btn.textContent = 'Create Tenant';
+  } catch(e) {
+    errEl.textContent = e.message; errEl.style.display = 'block';
+    btn.disabled = false; btn.textContent = 'Create Tenant';
+  }
+}
+
+async function suspendTenant(id) {
+  confirm2('Suspend Tenant', 'This will suspend their access. You can reactivate later.', async () => {
+    await updateDoc(doc(db, 'tenants', id), { plan: 'suspended' });
+    toast('Tenant suspended.');
+  });
+}
+
+async function activateTenant(id) {
+  await updateDoc(doc(db, 'tenants', id), { plan: 'active' });
+  toast('Tenant reactivated.');
+}
+
+/* ── TENANT APP ── */
+async function loadTenantApp() {
+  const tenantName = _tenantDoc?.name || 'Your Business';
+  document.getElementById('topbar-tenant').textContent  = tenantName;
+  document.getElementById('s-business-name').textContent = tenantName;
+  document.getElementById('s-tenant-id').textContent    = _tenantId;
+  document.getElementById('s-email').textContent        = _user.email;
+  document.getElementById('s-role').textContent         = _role === 'admin' ? 'Admin' : 'Staff';
+  const plan = _tenantDoc?.plan || 'trial';
+  document.getElementById('s-plan').innerHTML = `<span class="badge ${plan === 'active' ? 'badge-active' : plan === 'trial' ? 'badge-trial' : 'badge-suspended'}">${plan.charAt(0).toUpperCase()+plan.slice(1)}</span>`;
+  document.getElementById('role-tag').textContent = _role === 'admin' ? 'Admin' : 'Staff';
+  if (_role === 'admin') document.getElementById('fab').classList.remove('hidden');
+
+  hideLoading();
+  showApp();
+  document.getElementById('orders-view').classList.add('active');
+  subscribeToOrders();
+}
+
+function subscribeToOrders() {
+  if (_ordersUnsub) _ordersUnsub();
+  const q = query(
+    collection(db, 'tenants', _tenantId, 'orders'),
+    orderBy('createdAt', 'desc')
+  );
+  _ordersUnsub = onSnapshot(q, snap => {
+    _orders = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    renderOrders();
+  });
+}
+
+/* ── ORDERS RENDER ── */
+function renderOrders() {
+  const search  = (document.getElementById('search-input')?.value || '').toLowerCase();
+  let list = _orders.filter(o => {
+    if (search && !o.customer?.toLowerCase().includes(search) && !o.item?.toLowerCase().includes(search)) return false;
+    if (_filter === 'active')       return !['delivered','on_hold'].includes(o.status);
+    if (_filter === 'all')          return true;
+    return o.status === _filter;
+  });
+
+  // Overdue banner
+  const today = new Date(); today.setHours(0,0,0,0);
+  const overdue = _orders.filter(o => !['delivered'].includes(o.status) && o.deliveryDate && new Date(o.deliveryDate) < today);
+  const banner = document.getElementById('overdue-banner');
+  if (overdue.length) {
+    document.getElementById('overdue-text').textContent = `${overdue.length} order${overdue.length>1?'s are':' is'}`;
+    banner.classList.remove('hidden');
+  } else { banner.classList.add('hidden'); }
+
+  const el = document.getElementById('orders-list');
+  if (!list.length) {
+    el.innerHTML = `<div class="empty-state"><div class="empty-icon">📋</div><div class="empty-title">No orders here</div><div class="empty-sub">Tap + to create a new order.</div></div>`;
+    return;
+  }
+
+  if (_grouped && _filter === 'active') {
+    const sections = [
+      { label: '🔴 Ready for Delivery', statuses: ['ready'] },
+      { label: '🟡 In Progress', statuses: ['in_progress','finishing'] },
+      { label: '🔵 Order Taken', statuses: ['order_taken'] },
+    ];
+    let html = '';
+    sections.forEach(sec => {
+      const items = list.filter(o => sec.statuses.includes(o.status));
+      if (!items.length) return;
+      html += `<div class="section-label">${sec.label} (${items.length})</div>`;
+      html += items.map(buildCard).join('');
+    });
+    el.innerHTML = html || '<div class="empty-state"><div class="empty-icon">✅</div><div class="empty-title">All clear!</div></div>';
+  } else {
+    el.innerHTML = list.map(buildCard).join('');
+  }
+}
+
+function buildCard(o) {
+  const today = new Date(); today.setHours(0,0,0,0);
+  const delDate = o.deliveryDate ? new Date(o.deliveryDate) : null;
+  const isOverdue = delDate && delDate < today && o.status !== 'delivered';
+  const isWarning = delDate && !isOverdue && (delDate - today) / 86400000 <= 2 && o.status !== 'delivered';
+  const urgencyClass = isOverdue ? 'urgent' : isWarning ? 'warning' : '';
+
+  const statusLabel = { order_taken:'Order Taken', in_progress:'In Progress', finishing:'Finishing', ready:'Ready', delivered:'Delivered', on_hold:'On Hold' };
+  const statusClass = { order_taken:'status-taken', in_progress:'status-progress', finishing:'', ready:'status-ready', delivered:'status-delivered', on_hold:'' };
+
+  let statusHtml = '';
+  if (o.status === 'finishing') {
+    statusHtml = `<span class="card-status" style="background:rgba(168,85,247,.12);color:#a855f7">${statusLabel[o.status]||o.status}</span>`;
+  } else if (o.status === 'on_hold') {
+    statusHtml = `<span class="chip chip-hold">⏸ On Hold</span>`;
+  } else {
+    statusHtml = `<span class="card-status ${statusClass[o.status]||''}">${statusLabel[o.status]||o.status}</span>`;
+  }
+
+  const dateStr = o.deliveryDate ? `Delivery: ${o.deliveryDate}` : `Added: ${o.createdAt?.toDate ? fmtDate(o.createdAt.toDate()) : '—'}`;
+
+  let chips = '';
+  if (o.amount) {
+    chips += o.advance
+      ? `<span class="chip chip-amount">₹${fmtAmt(o.advance)} adv / ₹${fmtAmt(o.amount)}</span>`
+      : `<span class="chip chip-amount">₹${fmtAmt(o.amount)}</span>`;
+    if (_role === 'admin' && o.status !== 'delivered') {
+      const bal = (Number(o.amount)||0) - (Number(o.advance)||0);
+      chips += bal > 0
+        ? `<span class="chip chip-balance">₹${fmtAmt(bal)} due</span>`
+        : `<span class="chip chip-paid">Paid ✓</span>`;
+    }
+  }
+  if (isOverdue)  chips += `<span class="chip" style="background:var(--redbg);color:var(--red);border-color:rgba(239,68,68,.2)">Overdue</span>`;
+  if (isWarning)  chips += `<span class="chip" style="background:var(--amberbg);color:var(--amber);border-color:rgba(245,158,11,.2)">Due Soon</span>`;
+
+  const itemsHtml = (o.items||[]).length ? `
+    <div class="card-items">
+      <div class="card-items-hdr">Items (${o.items.length})</div>
+      ${o.items.map((it,i) => {
+        const dims = [it.l,it.b,it.w].filter(Boolean).join(' × ');
+        return `<div class="card-item-row">
+          <span class="card-item-name">${i+1}. ${esc(it.name||'')}</span>
+          <span class="card-item-meta">${dims ? dims+' | ' : ''}${esc(it.qty||'')} ${esc(it.unit||'Nos')}</span>
+        </div>`;
+      }).join('')}
+    </div>` : '';
+
+  const notesHtml = o.notes ? `<div class="card-notes">${esc(o.notes)}</div>` : '';
+
+  const logs = o.activityLog || [];
+  const logHtml = logs.length
+    ? logs.slice(0,3).map(l => `<div class="activity-entry"><div class="activity-dot"></div><div class="activity-content"><div class="activity-text">${esc(l.text)}</div><div class="activity-time">${l.timestamp ? fmtDateTime(new Date(l.timestamp)) : ''}</div></div></div>`).join('')
+    : `<div style="font-size:12px;color:var(--text3);padding:4px 0">No activity yet</div>`;
+
+  const canEdit = _role === 'admin';
+
+  const actionButtons = `
+    ${o.phone ? `<button class="action-btn btn-call" onclick="event.stopPropagation();window.open('tel:${o.phone}')">📞 Call</button>` : ''}
+    ${o.phone ? `<button class="action-btn btn-wa" onclick="event.stopPropagation();openWA('${o.phone}','${esc(o.customer||'')}','${esc(o.item||'')}','${o.status||''}')">💬 WhatsApp</button>` : ''}
+    <button class="action-btn btn-status" onclick="event.stopPropagation();openStatusModal('${o.id}')">⟳ Status</button>
+    ${canEdit ? `<button class="action-btn btn-edit" onclick="event.stopPropagation();editOrder('${o.id}')">Edit</button>` : ''}
+    ${canEdit ? `<button class="action-btn btn-delete" onclick="event.stopPropagation();deleteOrder('${o.id}')">Delete</button>` : ''}
+  `;
+
+  return `<div class="order-card ${urgencyClass}" id="card-${o.id}">
+    <div class="card-header" onclick="toggleCard('${o.id}')">
+      <div style="flex:1;min-width:0">
+        <div class="card-title-row">
+          <span class="card-name">${esc(o.customer||'Unknown')}</span>
+          ${statusHtml}
+        </div>
+        ${o.item ? `<div class="card-date" style="margin-top:2px">${esc(o.item)}</div>` : ''}
+        <div class="card-date">${dateStr}</div>
+        ${chips ? `<div class="card-chips">${chips}</div>` : ''}
+      </div>
+      <div style="color:var(--text3);font-size:18px;flex-shrink:0" id="chevron-${o.id}">›</div>
+    </div>
+    <div class="card-body hidden" id="body-${o.id}">
+      ${o.item ? `<div class="card-desc">${esc(o.item)}</div>` : ''}
+      ${itemsHtml}
+      ${notesHtml}
+      <div class="card-actions-row">${actionButtons}</div>
+      <div class="activity-section">
+        <div class="activity-hdr">Activity Log</div>
+        <div id="log-${o.id}">${logHtml}</div>
+        <div class="activity-input-row">
+          <input class="activity-input" id="act-input-${o.id}" placeholder="Add a note…" onkeydown="if(event.key==='Enter')addActivity('${o.id}')"/>
+          <button class="btn-add-activity" onclick="addActivity('${o.id}')">Add</button>
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function toggleCard(id) {
+  const body = document.getElementById('body-'+id);
+  const chev = document.getElementById('chevron-'+id);
+  const open = !body.classList.contains('hidden');
+  body.classList.toggle('hidden', open);
+  if (chev) chev.textContent = open ? '›' : '⌄';
+}
+
+function openWA(phone, customer, item, status) {
+  const statusMsg = { order_taken:'has been confirmed', in_progress:'is now in progress', finishing:'is in the finishing stage', ready:'is ready for delivery', delivered:'has been delivered' };
+  const msg = `Hi ${customer}, your order (${item}) ${statusMsg[status]||'has been updated'}. — OrdersPro`;
+  window.open(`https://wa.me/91${phone}?text=${encodeURIComponent(msg)}`);
+}
+
+/* ── STATUS MODAL ── */
+function openStatusModal(id) {
+  _statusTargetId = id;
+  document.querySelectorAll('.status-option').forEach(el => el.classList.remove('selected'));
+  openModal('status-modal-overlay');
+}
+function closeStatusModal() { closeModal('status-modal-overlay'); }
+async function selectStatus(status) {
+  if (!_statusTargetId) return;
+  try {
+    await updateDoc(doc(db, 'tenants', _tenantId, 'orders', _statusTargetId), {
+      status,
+      updatedAt: serverTimestamp()
+    });
+    toast('Status updated.');
+    closeStatusModal();
+  } catch(e) { toast('Error: '+e.message); }
+}
+
+/* ── ORDER CRUD ── */
+function openNewOrder() {
+  _editingOrderId = null;
+  document.getElementById('order-modal-title').textContent = 'New Order';
+  document.getElementById('order-save-btn').textContent = 'Save Order';
+  clearOrderForm();
+  openModal('order-modal-overlay');
+}
+
+function closeOrderModal() { closeModal('order-modal-overlay'); }
+
+function clearOrderForm() {
+  ['f-customer','f-phone','f-item','f-notes','f-amount','f-advance','f-delivery'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+  document.getElementById('f-status').value = 'order_taken';
+  document.getElementById('items-list').innerHTML = '';
+}
+
+function editOrder(id) {
+  const o = _orders.find(x => x.id === id);
+  if (!o) return;
+  _editingOrderId = id;
+  document.getElementById('order-modal-title').textContent = 'Edit Order';
+  document.getElementById('order-save-btn').textContent = 'Update Order';
+  document.getElementById('f-customer').value = o.customer || '';
+  document.getElementById('f-phone').value    = o.phone || '';
+  document.getElementById('f-item').value     = o.item || '';
+  document.getElementById('f-notes').value    = o.notes || '';
+  document.getElementById('f-amount').value   = o.amount || '';
+  document.getElementById('f-advance').value  = o.advance || '';
+  document.getElementById('f-delivery').value = o.deliveryDate || '';
+  document.getElementById('f-status').value   = o.status || 'order_taken';
+  document.getElementById('items-list').innerHTML = '';
+  (o.items||[]).forEach(it => addItemRow(it));
+  openModal('order-modal-overlay');
+}
+
+async function saveOrder() {
+  const customer = document.getElementById('f-customer').value.trim();
+  if (!customer) { toast('Customer name is required.'); return; }
+  const btn = document.getElementById('order-save-btn');
+  btn.disabled = true; btn.innerHTML = '<span class="spinner"></span>';
+
+  const items = collectItems();
+  const payload = {
+    customer,
+    phone:       document.getElementById('f-phone').value.trim(),
+    item:        document.getElementById('f-item').value.trim(),
+    notes:       document.getElementById('f-notes').value.trim(),
+    amount:      document.getElementById('f-amount').value || '',
+    advance:     document.getElementById('f-advance').value || '',
+    deliveryDate:document.getElementById('f-delivery').value || '',
+    status:      document.getElementById('f-status').value,
+    items,
+    updatedAt:   serverTimestamp()
+  };
+
+  try {
+    if (_editingOrderId) {
+      await updateDoc(doc(db, 'tenants', _tenantId, 'orders', _editingOrderId), payload);
+      toast('Order updated.');
+    } else {
+      payload.createdAt = serverTimestamp();
+      payload.activityLog = [];
+      await addDoc(collection(db, 'tenants', _tenantId, 'orders'), payload);
+      toast('Order created.');
+    }
+    closeOrderModal();
+  } catch(e) { toast('Error: '+e.message); }
+  btn.disabled = false; btn.textContent = _editingOrderId ? 'Update Order' : 'Save Order';
+}
+
+function deleteOrder(id) {
+  confirm2('Delete Order', 'This order will be permanently deleted.', async () => {
+    await deleteDoc(doc(db, 'tenants', _tenantId, 'orders', id));
+    toast('Order deleted.');
+  });
+}
+
+async function addActivity(orderId) {
+  const input = document.getElementById('act-input-'+orderId);
+  const text = input?.value.trim();
+  if (!text) return;
+  try {
+    await updateDoc(doc(db, 'tenants', _tenantId, 'orders', orderId), {
+      activityLog: arrayUnion({ text, timestamp: new Date().toISOString(), by: _user.email })
+    });
+    input.value = '';
+    toast('Note added.');
+  } catch(e) { toast('Error: '+e.message); }
+}
+
+/* ── ITEMS ── */
+function addItemRow(data = {}) {
+  const list = document.getElementById('items-list');
+  const idx  = Date.now();
+  const div  = document.createElement('div');
+  div.className = 'item-row';
+  div.id = 'item-'+idx;
+  div.innerHTML = `
+    <button class="item-remove" onclick="removeItemRow('item-${idx}')">×</button>
+    <div class="item-row-grid">
+      <div class="field" style="margin:0"><input type="text" placeholder="Item name" value="${esc(data.name||'')}" class="ir-name" style="background:var(--bg2);border:1px solid var(--border);border-radius:6px;padding:7px 10px;color:var(--text);width:100%"/></div>
+      <div class="field" style="margin:0"><input type="number" placeholder="Qty" value="${data.qty||''}" class="ir-qty" style="background:var(--bg2);border:1px solid var(--border);border-radius:6px;padding:7px 10px;color:var(--text);width:100%"/></div>
+      <div class="field" style="margin:0"><select class="ir-unit" style="background:var(--bg2);border:1px solid var(--border);border-radius:6px;padding:7px 8px;color:var(--text);width:100%;-webkit-appearance:none">
+        <option value="Nos" ${data.unit==='Nos'?'selected':''}>Nos</option>
+        <option value="Sqft" ${data.unit==='Sqft'?'selected':''}>Sqft</option>
+        <option value="Rft" ${data.unit==='Rft'?'selected':''}>Rft</option>
+        <option value="Set" ${data.unit==='Set'?'selected':''}>Set</option>
+      </select></div>
+    </div>
+    <div class="item-dims">
+      <div class="field" style="margin:0"><input type="text" placeholder="L (ft)" value="${data.l||''}" class="ir-l" style="background:var(--bg2);border:1px solid var(--border);border-radius:6px;padding:7px 10px;color:var(--text);width:100%"/></div>
+      <div class="field" style="margin:0"><input type="text" placeholder="B (ft)" value="${data.b||''}" class="ir-b" style="background:var(--bg2);border:1px solid var(--border);border-radius:6px;padding:7px 10px;color:var(--text);width:100%"/></div>
+      <div class="field" style="margin:0"><input type="text" placeholder="H (ft)" value="${data.w||''}" class="ir-w" style="background:var(--bg2);border:1px solid var(--border);border-radius:6px;padding:7px 10px;color:var(--text);width:100%"/></div>
+    </div>`;
+  list.appendChild(div);
+}
+
+function removeItemRow(id) { document.getElementById(id)?.remove(); }
+
+function collectItems() {
+  return [...document.querySelectorAll('.item-row')].map(row => ({
+    name: row.querySelector('.ir-name')?.value.trim() || '',
+    qty:  row.querySelector('.ir-qty')?.value.trim() || '',
+    unit: row.querySelector('.ir-unit')?.value || 'Nos',
+    l:    row.querySelector('.ir-l')?.value.trim() || '',
+    b:    row.querySelector('.ir-b')?.value.trim() || '',
+    w:    row.querySelector('.ir-w')?.value.trim() || '',
+  })).filter(it => it.name);
+}
+
+/* ── FILTERS / TABS ── */
+function setFilter(f) {
+  _filter = f;
+  document.querySelectorAll('.filter-pill').forEach(el => el.classList.remove('active'));
+  document.getElementById('pill-'+f)?.classList.add('active');
+  renderOrders();
+}
+
+function toggleGrouped() { _grouped = !_grouped; renderOrders(); }
+
+function switchTab(tab) {
+  if (tab === 'orders') {
+    showView('orders-view');
+    ['tab-orders','tab-settings'].forEach(id => document.getElementById(id)?.classList.remove('active'));
+    document.getElementById('tab-orders')?.classList.add('active');
+  } else if (tab === 'settings') {
+    showView('settings-view');
+    ['tab-orders','tab-settings'].forEach(id => document.getElementById(id)?.classList.remove('active'));
+    document.getElementById('tab-settings')?.classList.add('active');
+  } else if (tab === 'tenants') {
+    showView('tenants-view');
+    ['tab-tenants','tab-sa-settings'].forEach(id => document.getElementById(id)?.classList.remove('active'));
+    document.getElementById('tab-tenants')?.classList.add('active');
+  } else if (tab === 'sa-settings') {
+    showView('sa-settings-view');
+    ['tab-tenants','tab-sa-settings'].forEach(id => document.getElementById(id)?.classList.remove('active'));
+    document.getElementById('tab-sa-settings')?.classList.add('active');
+  }
+}
+
+function showView(id) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.getElementById(id)?.classList.add('active');
+}
+
+/* ── UI HELPERS ── */
+function showAuth() {
+  document.getElementById('loading').style.display = 'none';
+  document.getElementById('auth-screen').style.display = 'flex';
+  document.getElementById('app').style.display = 'none';
+}
+function showApp() {
+  document.getElementById('auth-screen').style.display = 'none';
+  document.getElementById('app').style.display = 'flex';
+}
+function hideLoading() { document.getElementById('loading').style.display = 'none'; }
+
+function openModal(id)  { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+let _toastTimer;
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.classList.add('show');
+  clearTimeout(_toastTimer);
+  _toastTimer = setTimeout(() => el.classList.remove('show'), 3000);
+}
+
+let _confirmCb;
+function confirm2(title, msg, cb) {
+  document.getElementById('confirm-title').textContent = title;
+  document.getElementById('confirm-msg').textContent   = msg;
+  _confirmCb = cb;
+  const btn = document.getElementById('confirm-ok-btn');
+  btn.onclick = () => { closeConfirm(); cb(); };
+  document.getElementById('confirm-overlay').classList.add('open');
+}
+function closeConfirm() { document.getElementById('confirm-overlay').classList.remove('open'); }
+
+/* ── FORMATTING ── */
+function fmtAmt(n) { return Number(n).toLocaleString('en-IN'); }
+function fmtDate(d) { return d.toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'2-digit'}); }
+function fmtDateTime(d) { return d.toLocaleDateString('en-IN',{day:'numeric',month:'short'}) + ' ' + d.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'}); }
+function esc(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+/* ── CLOSE MODALS ON OVERLAY CLICK ── */
+['order-modal-overlay','status-modal-overlay','tenant-modal-overlay'].forEach(id => {
+  document.getElementById(id)?.addEventListener('click', e => { if (e.target.id === id) closeModal(id); });
+});
+
+/* ── KEYBOARD ── */
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && document.getElementById('auth-screen').style.display === 'flex') doLogin();
+});
+
+/* ── REGISTER SERVICE WORKER ── */
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>

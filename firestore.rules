@@ -1,0 +1,60 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ── Helper functions ──
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    function userDoc() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+    function isSuperAdmin() {
+      return isSignedIn() && userDoc().role == 'superadmin';
+    }
+    function isTenantAdmin(tenantId) {
+      return isSignedIn() && userDoc().role == 'admin' && userDoc().tenantId == tenantId;
+    }
+    function isTenantMember(tenantId) {
+      return isSignedIn() && userDoc().tenantId == tenantId;
+    }
+
+    // ── users collection ──
+    // Users can read their own doc; super admin can read/write all
+    match /users/{uid} {
+      allow read: if isSignedIn() && (request.auth.uid == uid || isSuperAdmin());
+      allow write: if isSuperAdmin();
+    }
+
+    // ── tenants collection ──
+    // Super admin: full access
+    // Tenant members: read their own tenant doc only
+    match /tenants/{tenantId} {
+      allow read:  if isSuperAdmin() || isTenantMember(tenantId);
+      allow write: if isSuperAdmin();
+
+      // ── orders subcollection ──
+      // Tenant admin: full CRUD
+      // Tenant staff: read + update status/activityLog only
+      match /orders/{orderId} {
+        allow read:   if isSuperAdmin() || isTenantMember(tenantId);
+        allow create: if isSuperAdmin() || isTenantAdmin(tenantId);
+        allow update: if isSuperAdmin() || isTenantAdmin(tenantId)
+                      || (isTenantMember(tenantId) && onlyUpdatingAllowedFields());
+        allow delete: if isSuperAdmin() || isTenantAdmin(tenantId);
+      }
+    }
+
+    // ── pending_users (for tenant onboarding) ──
+    match /pending_users/{email} {
+      allow read:  if isSignedIn();
+      allow write: if isSuperAdmin();
+    }
+
+    // ── Helper: staff can only touch status and activityLog ──
+    function onlyUpdatingAllowedFields() {
+      let allowed = ['status', 'activityLog', 'updatedAt'];
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(allowed);
+    }
+  }
+}
