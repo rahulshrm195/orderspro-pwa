@@ -9,7 +9,7 @@
 <title>OrdersPro</title>
 <link rel="manifest" href="manifest.json"/>
 <style>
-/* ── OrdersPro v1.0.0 — Multi-tenant SaaS ── */
+/* ── OrdersPro v1.1.0 — Multi-tenant SaaS ── */
 :root {
   --bg:        #0f172a;
   --bg2:       #1e293b;
@@ -84,6 +84,7 @@ a{color:inherit;text-decoration:none}
 .topbar-logo span{color:var(--accent)}
 .topbar-divider{width:1px;height:16px;background:var(--border2)}
 .topbar-tenant{font-size:13px;color:var(--text2);font-weight:500;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.topbar-ver{font-size:10px;color:var(--text3);letter-spacing:0.3px;flex-shrink:0}
 .topbar-right{display:flex;align-items:center;gap:8px}
 .topbar-tag{font-size:11px;background:var(--accentbg);color:var(--accent2);border:1px solid rgba(99,102,241,0.25);border-radius:20px;padding:2px 9px;font-weight:500}
 .topbar-tag.superadmin{background:rgba(245,158,11,0.12);color:var(--amber);border-color:rgba(245,158,11,0.3)}
@@ -127,6 +128,16 @@ a{color:inherit;text-decoration:none}
 .btn-danger-sm{background:var(--redbg);color:var(--red);border:1px solid rgba(239,68,68,0.2)}
 .btn-success-sm{background:var(--greenbg);color:var(--green);border:1px solid rgba(16,185,129,0.2)}
 .btn-accent-sm{background:var(--accentbg);color:var(--accent2);border:1px solid rgba(99,102,241,0.25)}
+
+/* ── ORDERS STATS BAR ── */
+.orders-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;flex-shrink:0}
+.ostat-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:10px 8px;text-align:center;cursor:pointer;transition:border-color .15s}
+.ostat-card:hover{border-color:var(--border2)}
+.ostat-num{font-size:22px;font-weight:700;line-height:1}
+.ostat-label{font-size:10px;color:var(--text3);margin-top:4px;text-transform:uppercase;letter-spacing:0.4px}
+.ostat-green{color:var(--green)}
+.ostat-amber{color:var(--amber)}
+.ostat-muted{color:var(--text3)}
 
 /* ── ORDERS VIEW ── */
 .orders-toolbar{display:flex;gap:8px;align-items:center}
@@ -319,6 +330,7 @@ a{color:inherit;text-decoration:none}
       <div class="topbar-logo">Orders<span>Pro</span></div>
       <div class="topbar-divider"></div>
       <div class="topbar-tenant" id="topbar-tenant">—</div>
+      <div class="topbar-ver">v1.1.0</div>
     </div>
     <div class="topbar-right">
       <div class="topbar-tag" id="role-tag">staff</div>
@@ -326,11 +338,8 @@ a{color:inherit;text-decoration:none}
     </div>
   </div>
 
-  <!-- NAV TABS (hidden for superadmin) -->
-  <div class="nav-tabs" id="nav-tabs">
-    <div class="nav-tab active" onclick="switchTab('orders')" id="tab-orders">Orders</div>
-    <div class="nav-tab" onclick="switchTab('settings')" id="tab-settings">Settings</div>
-  </div>
+  <!-- NAV TABS (hidden for superadmin) — Settings accessible via ⚙ icon only -->
+  <div class="nav-tabs hidden" id="nav-tabs"></div>
 
   <!-- SUPERADMIN NAV -->
   <div class="nav-tabs hidden" id="nav-tabs-sa">
@@ -340,6 +349,24 @@ a{color:inherit;text-decoration:none}
 
   <!-- ORDERS VIEW -->
   <div class="view active" id="orders-view">
+    <div class="orders-stats">
+      <div class="ostat-card" onclick="setFilter('active')">
+        <div class="ostat-num" id="ostat-active">0</div>
+        <div class="ostat-label">Active</div>
+      </div>
+      <div class="ostat-card" onclick="setFilter('ready')">
+        <div class="ostat-num ostat-green" id="ostat-ready">0</div>
+        <div class="ostat-label">Ready</div>
+      </div>
+      <div class="ostat-card" onclick="setFilter('on_hold')">
+        <div class="ostat-num ostat-amber" id="ostat-hold">0</div>
+        <div class="ostat-label">On Hold</div>
+      </div>
+      <div class="ostat-card" onclick="setFilter('delivered')">
+        <div class="ostat-num ostat-muted" id="ostat-delivered">0</div>
+        <div class="ostat-label">Delivered</div>
+      </div>
+    </div>
     <div class="orders-toolbar">
       <input class="search-input" type="text" id="search-input" placeholder="Search orders…" oninput="renderOrders()"/>
       <button class="icon-btn" style="background:var(--bg2);border:1px solid var(--border);width:36px;height:36px;" onclick="toggleGrouped()" title="Toggle view">⊞</button>
@@ -414,7 +441,7 @@ a{color:inherit;text-decoration:none}
       <div class="settings-section-hdr">App</div>
       <div class="settings-row">
         <div><div class="settings-row-label">Version</div></div>
-        <div class="settings-row-value">v1.0.0</div>
+        <div class="settings-row-value">v1.1.0</div>
       </div>
       <div class="settings-row">
         <div><div class="settings-row-label">Powered by</div></div>
@@ -442,7 +469,7 @@ a{color:inherit;text-decoration:none}
       <div class="settings-section-hdr">App</div>
       <div class="settings-row">
         <div><div class="settings-row-label">Version</div></div>
-        <div class="settings-row-value">v1.0.0</div>
+        <div class="settings-row-value">v1.1.0</div>
       </div>
     </div>
     <button class="btn-logout" onclick="doLogout()">Sign Out</button>
@@ -638,7 +665,40 @@ const firebaseConfig = {
   messagingSenderId: "620943406077",
   appId: "1:620943406077:web:b70b011fb29a0352399f94"
 };
-const SUPER_ADMIN_UID = "0NRIG26gsXNZJtLETMzblLHm6xD2"; // replaced after first deploy
+const APP_VERSION = 'v1.1.0';
+
+const CHANGELOG = [
+  {
+    version: 'v1.1.0',
+    date: '14 May 2025',
+    tag: 'UI Update',
+    changes: [
+      'Stats bar added to orders view — Active, Ready, On Hold, Delivered counts with tap-to-filter',
+      'Settings tab removed from nav bar — accessible only via ⚙ icon in topbar',
+      'Version tag now visible in topbar next to tenant name',
+    ]
+  },
+  {
+    version: 'v1.0.0',
+    date: '14 May 2025',
+    tag: 'Initial Release',
+    changes: [
+      'Multi-tenant SaaS order management PWA',
+      'Super Admin panel — create, suspend, reactivate tenants',
+      'Tenant isolation — each client sees only their own orders',
+      'Role-based access — Super Admin, Tenant Admin, Staff',
+      'Orders CRUD — customer, items, dimensions, amounts, delivery date',
+      'Activity log per order with timestamped notes',
+      'Status pipeline — Order Taken → In Progress → Finishing → Ready → Delivered',
+      'Balance due chip and overdue detection',
+      'WhatsApp and Call quick actions',
+      'Grouped view by urgency, filter pills, search',
+      'Firebase Auth + Firestore, PWA-ready with service worker',
+    ]
+  }
+];
+
+const SUPER_ADMIN_UID = "SUPER_ADMIN_UID_PLACEHOLDER"; // replaced after first deploy
 
 const fbApp  = initializeApp(firebaseConfig);
 const auth   = getAuth(fbApp);
@@ -904,6 +964,20 @@ function renderOrders() {
     if (_filter === 'all')          return true;
     return o.status === _filter;
   });
+
+  // Stats bar counts (always from full _orders, not filtered)
+  const statsActive    = _orders.filter(o => !['delivered','on_hold'].includes(o.status)).length;
+  const statsReady     = _orders.filter(o => o.status === 'ready').length;
+  const statsHold      = _orders.filter(o => o.status === 'on_hold').length;
+  const statsDelivered = _orders.filter(o => o.status === 'delivered').length;
+  const sa = document.getElementById('ostat-active');
+  const sr = document.getElementById('ostat-ready');
+  const sh = document.getElementById('ostat-hold');
+  const sd = document.getElementById('ostat-delivered');
+  if (sa) sa.textContent = statsActive;
+  if (sr) sr.textContent = statsReady;
+  if (sh) sh.textContent = statsHold;
+  if (sd) sd.textContent = statsDelivered;
 
   // Overdue banner
   const today = new Date(); today.setHours(0,0,0,0);
